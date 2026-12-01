@@ -134,3 +134,245 @@ Narišimo ER-diagram za zgornji primer knjižnice.
 - Ali so števnosti skladne z opisom problema?
 - Ali smo kakšen pojem napačno predstavili kot atribut, čeprav bi moral biti samostojen entitetni tip?
 - Ali smo kakšno relacijo napačno predstavili kot atribut?
+
+## Logični model
+
+Logični model določa, kako bomo konceptualni model predstavili v obliki relacij oziroma tabel.
+
+Pri relacijskem modelu:
+- entitetne tipe pretvorimo v tabele;
+- atribute pretvorimo v stolpce;
+- identifikatorje predstavimo s primarnimi ključi;
+- relacije predstavimo s tujimi ključi oziroma povezovalnimi tabelami.
+
+### Pretvorba ER-modela v relacijski model
+
+Osnovna pravila:
+
+**Relacija 1:N**
+
+Tuji ključ dodamo v tabelo na strani N.
+
+Primer: ena knjiga ima več izvodov.
+
+- `Knjiga(ISBN, naslov, leto_izdaje)`
+- `Izvod(inventarna_stevilka, stanje, ISBN)`
+
+Stolpec `ISBN` v tabeli `Izvod` je tuji ključ, ki se sklicuje na tabelo `Knjiga`.
+
+**Relacija N:M**
+
+Ustvarimo dodatno povezovalno tabelo, ki vsebuje tuje ključe obeh entitetnih tipov.
+
+Primer: knjiga ima lahko več avtorjev, avtor pa lahko napiše več knjig.
+
+- `Knjiga(ISBN, naslov, leto_izdaje)`
+- `Avtor(id_avtorja, ime, priimek)`
+- `KnjigaAvtor(ISBN, id_avtorja)`
+
+V tabeli `KnjigaAvtor` sta oba tuja ključa skupaj lahko sestavljeni primarni ključ.
+
+**Relacija 1:1**
+
+Tuji ključ običajno dodamo v eno od tabel in ga omejimo z `UNIQUE`. Izbira strani je odvisna od obveznosti sodelovanja in pomena podatkov.
+
+### Normalizacija
+
+Normalizacija je postopek urejanja relacijskega modela, s katerim zmanjšujemo podvajanje podatkov in preprečujemo težave pri vstavljanju, spreminjanju in brisanju podatkov.
+
+Oglejmo si primer slabo zasnovane tabele in jo postopoma izboljšajmo.
+
+Dana je tabela `narocilo`:
+
+| OrderID | CustomerName | CustomerEmail | Product | Quantity | UnitPrice |
+|---|---|---|---|---:|---:|
+| 1 | Alice | alice@example.com | Keyboard | 1 | 50 |
+| 1 | Alice | alice@example.com | Mouse | 2 | 20 |
+| 2 | Bob | bob@example.com | Keyboard | 1 | 50 |
+| 3 | Alice | alice@example.com | Monitor | 1 | 200 |
+
+**Kaj je narobe s takšno zasnovo?**
+
+
+
+#### Funkcijske odvisnosti
+
+Pri normalizaciji si pomagamo s funkcijskimi odvisnostmi.
+
+Zapis `A → B` pomeni, da vrednost atributa oziroma množice atributov A enolično določa vrednost atributa B.
+
+Primeri:
+- `OrderID → CustomerName, CustomerEmail`
+- `CustomerID → CustomerName, CustomerEmail`
+- `ProductID → ProductName`
+- `(OrderID, ProductID) → Quantity, UnitPrice`
+
+Levi del funkcijske odvisnosti imenujemo determinanta.
+
+Funkcijske odvisnosti nam pomagajo določiti ključe in preveriti, ali so podatki ustrezno razdeljeni med tabele.
+
+#### 1. normalna oblika (1NF)
+
+Relacija je v 1NF, če ima vsak atribut v vsaki vrstici eno samo, nedeljivo vrednost glede na izbrani podatkovni model.
+
+To pomeni:
+- v posamezni celici ne shranjujemo seznamov vrednosti;
+- ne uporabljamo več stolpcev za ponavljajoče se skupine podatkov;
+- vsaka vrstica predstavlja en zapis.
+
+Primer neustrezne zasnove:
+
+| StudentID | Ime | Predmeti |
+|---|---|---|
+| 1 | Ana | Baze podatkov, Programiranje |
+
+Bolj ustrezno:
+
+| StudentID | Ime | Predmet |
+|---|---|---|
+| 1 | Ana | Baze podatkov |
+| 1 | Ana | Programiranje |
+
+**Vprašanje:** Ali je naša tabela `narocilo` v 1NF?
+
+
+#### 2. normalna oblika (2NF)
+
+Relacija je v 2NF, če:
+1. je že v 1NF;
+2. vsak neključni atribut polno funkcijsko zavisi od vsakega kandidata za ključ.
+
+To pomeni, da ne sme biti delne odvisnosti neključnega atributa od dela sestavljenega ključa.
+
+Če ima tabela samo en atribut v vseh kandidatih za ključ, je že v 2NF, če je v 1NF.
+
+Primer:
+
+Tabela `PostavkaNarocila`:
+
+| OrderID | ProductID | CustomerName | ProductName | Quantity |
+|---|---|---|---|---:|
+| 1 | 10 | Alice | Keyboard | 1 |
+| 1 | 11 | Alice | Mouse | 2 |
+
+Predpostavimo, da je sestavljeni ključ `(OrderID, ProductID)`.
+
+Funkcijske odvisnosti:
+- `OrderID → CustomerName`
+- `ProductID → ProductName`
+- `(OrderID, ProductID) → Quantity`
+
+`CustomerName` je odvisen samo od `OrderID`, `ProductName` pa samo od `ProductID`. To sta delni odvisnosti, zato tabela ni v 2NF.
+
+Rešitev: podatke razdelimo v ločene tabele.
+
+- `Narocilo(OrderID, CustomerName)`
+- `Izdelek(ProductID, ProductName)`
+- `PostavkaNarocila(OrderID, ProductID, Quantity)`
+
+**Vprašanja:**
+1. Kaj je sestavljeni ključ?
+2. Kateri atributi so odvisni samo od dela sestavljenega ključa?
+3. Kako bi razdelili tabelo, da odstranimo delne odvisnosti?
+
+
+
+#### 3. normalna oblika (3NF)
+
+Relacija je v 3NF, če:
+1. je v 2NF;
+2. nima neustreznih tranzitivnih odvisnosti neključnih atributov od kandidatnih ključev.
+
+Bolj formalno: za vsako netrivialno funkcijsko odvisnost `X → A` mora veljati vsaj eno od naslednjega:
+- `X` je nadključ;
+- `A` je ključni atribut (atribut, ki je del vsaj enega kandidatnega ključa).
+
+Primer:
+
+| CustomerID | CustomerName | PostalCode | City |
+|---|---|---|---|
+| 1 | Alice | 1000 | Ljubljana |
+| 2 | Bob | 2000 | Maribor |
+| 3 | Eve | 1000 | Ljubljana |
+
+Predpostavimo naslednje funkcijske odvisnosti:
+- `CustomerID → CustomerName, PostalCode`
+- `PostalCode → City`
+
+Iz tega sledi tranzitivna odvisnost:
+
+`CustomerID → PostalCode → City`
+
+Podatek o mestu je odvisen od poštne številke, ne neposredno od stranke. Če se mesto za določeno poštno številko spremeni, bi ga morali popraviti pri vseh strankah s to poštno številko.
+
+Rešitev:
+
+- `Stranka(CustomerID, CustomerName, PostalCode)`
+- `PostnaStevilka(PostalCode, City)`
+
+**Vprašanja:**
+1. Kateri atribut je tranzitivno odvisen od `CustomerID`?
+2. Zakaj je smiselno podatke o poštnih številkah hraniti ločeno?
+3. Ali je vsaka odvisnost med dvema neključnima atributoma avtomatično napaka?
+
+#### Preverimo primer naročil
+
+Za začetno tabelo `narocilo` predpostavimo naslednje podatke in funkcijske odvisnosti:
+
+- `OrderID → CustomerID`
+- `CustomerID → CustomerName, CustomerEmail`
+- `ProductID → ProductName`
+- `(OrderID, ProductID) → Quantity, UnitPrice`
+
+Predlagana razdelitev:
+
+- `Stranka(CustomerID, CustomerName, CustomerEmail)`
+- `Narocilo(OrderID, CustomerID)`
+- `Izdelek(ProductID, ProductName)`
+- `PostavkaNarocila(OrderID, ProductID, Quantity, UnitPrice)`
+
+
+### Zaloga vrednosti in omejitve
+
+Ko določimo tabele in njihove atribute, moramo za vsak atribut določiti, katere vrednosti lahko vsebuje.
+
+**Domena** atributa je množica dovoljenih vrednosti.
+
+Poleg domen določimo tudi **omejitve**:
+
+- **NOT NULL** – vrednost je obvezna;
+- **UNIQUE** – vrednost mora biti enolična;
+- **PRIMARY KEY** – primarni ključ;
+- **FOREIGN KEY** – tuji ključ;
+- **CHECK** – dodatni pogoj za vrednost;
+- **DEFAULT** – privzeta vrednost.
+
+Primeri poslovnih pravil:
+- 
+
+
+Primeri domen in omejitev za knjižnico:
+
+| Atribut | Domena | Omejitev |
+|---|---|---|
+| `clanska_stevilka` |  |  |
+| `ime` |  |  |
+| `email` |  |  |
+| `leto_izdaje` |  |  |
+| `datum_izposoje` | |  |
+| `datum_vracila` |  |
+
+### Implementacija v SQL
+
+Ko je logični model pripravljen, ga lahko implementiramo v izbranem sistemu za upravljanje podatkovnih baz.
+
+V našem primeru bomo uporabili SQLite.
+
+Pri implementaciji:
+1. ustvarimo tabele;
+2. določimo primarne in tuje ključe;
+3. določimo domene in omejitve;
+4. vnesemo nekaj testnih podatkov;
+5. preverimo, ali podatkovna baza podpira zahtevane operacije.
+
+Pomembno: implementacija mora odražati naš model in poslovna pravila. Če ugotovimo, da določene zahteve ne moremo ustrezno podpreti, se vrnemo k načrtovanju in model popravimo.
