@@ -135,6 +135,12 @@ Narišimo ER-diagram za zgornji primer knjižnice.
 - Ali smo kakšen pojem napačno predstavili kot atribut, čeprav bi moral biti samostojen entitetni tip?
 - Ali smo kakšno relacijo napačno predstavili kot atribut?
 
+
+
+
+
+
+
 ## Logični model
 
 Logični model določa, kako bomo konceptualni model predstavili v obliki relacij oziroma tabel.
@@ -194,6 +200,10 @@ Dana je tabela `narocilo`:
 **Kaj je narobe s takšno zasnovo?**
 
 
+Takšne težave imenujemo anomalije:
+- **anomalija pri spreminjanju** – isti podatek moramo spremeniti na več mestih;
+- **anomalija pri vstavljanju** – podatka ne moremo dodati, ne da bi dodali tudi nepovezane podatke;
+- **anomalija pri brisanju** – z brisanjem enega podatka nenamerno izgubimo še druge podatke.
 
 #### Funkcijske odvisnosti
 
@@ -236,6 +246,7 @@ Bolj ustrezno:
 **Vprašanje:** Ali je naša tabela `narocilo` v 1NF?
 
 
+
 #### 2. normalna oblika (2NF)
 
 Relacija je v 2NF, če:
@@ -275,7 +286,9 @@ Rešitev: podatke razdelimo v ločene tabele.
 2. Kateri atributi so odvisni samo od dela sestavljenega ključa?
 3. Kako bi razdelili tabelo, da odstranimo delne odvisnosti?
 
+**[REŠITEV – ZA TA]**
 
+Sestavljeni ključ je `(OrderID, ProductID)`. `CustomerName` je odvisen od `OrderID`, `ProductName` pa od `ProductID`. Zato ju premaknemo v ločeni tabeli.
 
 #### 3. normalna oblika (3NF)
 
@@ -315,6 +328,10 @@ Rešitev:
 2. Zakaj je smiselno podatke o poštnih številkah hraniti ločeno?
 3. Ali je vsaka odvisnost med dvema neključnima atributoma avtomatično napaka?
 
+**[REŠITEV – ZA TA]**
+
+`City` je tranzitivno odvisen od `CustomerID` prek `PostalCode`. Podatke o poštnih številkah ločimo, da se mesto za posamezno poštno številko shrani samo enkrat. Ni vsaka odvisnost med neključnima atributoma avtomatično napaka; pomembno je, ali krši pogoje 3NF.
+
 #### Preverimo primer naročil
 
 Za začetno tabelo `narocilo` predpostavimo naslednje podatke in funkcijske odvisnosti:
@@ -331,6 +348,20 @@ Predlagana razdelitev:
 - `Izdelek(ProductID, ProductName)`
 - `PostavkaNarocila(OrderID, ProductID, Quantity, UnitPrice)`
 
+**[REŠITEV – ZA TA]**
+
+Primarni ključi:
+- `Stranka`: `CustomerID`
+- `Narocilo`: `OrderID`
+- `Izdelek`: `ProductID`
+- `PostavkaNarocila`: sestavljeni ključ `(OrderID, ProductID)`
+
+Tuji ključi:
+- `Narocilo.CustomerID` → `Stranka.CustomerID`
+- `PostavkaNarocila.OrderID` → `Narocilo.OrderID`
+- `PostavkaNarocila.ProductID` → `Izdelek.ProductID`
+
+Opomba: `UnitPrice` v postavki naročila predstavlja ceno izdelka v trenutku naročila. Zato je ne smemo nujno pridobivati iz trenutne cene izdelka v tabeli `Izdelek`. Če se cena izdelka pozneje spremeni, mora zgodovinsko naročilo ohraniti prvotno ceno.
 
 ### Zaloga vrednosti in omejitve
 
