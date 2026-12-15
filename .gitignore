@@ -1,0 +1,6 @@
+# Pythonove datoteke, ker so relevantne samo lokalno
+__pycache__/
+
+# Baze, ker so lahko prevelike in povzročajo težave
+*.sqlite
+*.db
