@@ -1,9 +1,10 @@
 import sqlite3
 
-povezava = sqlite3.connect("baze/svet.sqlite")
+povezava = sqlite3.connect("svet.sqlite")
 kurzor = povezava.cursor()
-
-
+povezava.execute("PRAGMA foreign_keys = ON")
+povezava.execute("DROP TABLE IF EXISTS drzava")
+povezava.execute("DROP TABLE IF EXISTS kontinent")
 # Ustvarimo tabeli kontinent in drzava
 tabela_kontinent = """
 CREATE TABLE kontinent (
